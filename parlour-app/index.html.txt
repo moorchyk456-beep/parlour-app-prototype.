@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Parlour App — Prototype</title>
+<style>
+  :root{
+    --bg:#061b1d; --gold:#c79c2a; --muted:#0f3132; --card:#083235;
+    --glass: rgba(255,255,255,0.03);
+    font-family: 'Georgia', serif;
+  }
+  body{
+    margin:0; background: radial-gradient(ellipse at 10% 10%, rgba(12,60,58,0.7), transparent 20%), var(--bg);
+    color:var(--gold); min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:28px auto;padding:28px;}
+  header{display:flex;align-items:center;gap:20px}
+  h1{font-size:40px;margin:0;letter-spacing:1px}
+  p.lead{margin:6px 0 18px;color:rgba(199,156,42,0.95)}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:10px;box-shadow:0 6px 30px rgba(0,0,0,0.6);}
+  label{display:block;margin:8px 0 6px;font-size:13px;color:var(--gold)}
+  input[type="text"], input[type="time"], textarea, select {width:100%;padding:8px;border-radius:6px;border:1px solid rgba(199,156,42,0.12);background:transparent;color:var(--gold)}
+  button{background:var(--gold);color:#071716;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+  .small{font-size:13px;color:rgba(199,156,42,0.85)}
+  .member-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .member-item{width:72px;text-align:center;padding:6px;background:var(--glass);border-radius:8px}
+  .member-item img{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px}
+  .msg-list{margin-top:12px}
+  .msg-item{background:rgba(0,0,0,0.15);padding:10px;border-radius:8px;margin-bottom:8px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  footer{margin-top:18px;color:rgba(199,156,42,0.8);font-size:13px}
+  .alarm-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(rgba(2,6,6,0.6), rgba(0,0,0,0.65));z-index:9999}
+  .alarm-card{background:linear-gradient(180deg, rgba(8,50,50,0.98), rgba(6,26,26,0.98));padding:22px;border-radius:12px;max-width:520px;width:92%;box-shadow:0 10px 50px rgba(0,0,0,0.9)}
+  .alarm-sender{display:flex;gap:12px;align-items:center}
+  .alarm-sender img{width:64px;height:64px;border-radius:50%}
+  .alarm-text{margin-top:12px;background:rgba(0,0,0,0.18);padding:10px;border-radius:8px;font-size:18px;line-height:1.3}
+  .alarm-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .muted{color:rgba(199,156,42,0.65);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .small-muted{color:rgba(199,156,42,0.6);font-size:12px}
+  .danger{background:#5b1b1b;color:#ffd3c3}
+  .toggle{display:inline-flex;align-items:center;gap:8px}
+  input[type=file]{display:none}
+  .portrait-preview{width:42px;height:42px;border-radius:6px;object-fit:cover;border:1px solid rgba(199,156,42,0.08)}
+  .helper{font-size:12px;color:rgba(199,156,42,0.7)}
+  .center{display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>parlour app — prototype</h1>
+      <div class="small muted">slow alarms, curated circles, ritual wake-ups</div>
+    </div>
+    <div style="margin-left:auto" class="small-muted">local demo — no server</div>
+  </header>
+  <p class="lead">Create a small Circle, schedule a prepared message for someone's morning, and experience the Parlour Alarm. Keep this tab open for alarms to fire.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3 style="margin-top:0">Circles & Members</h3>
+      <label>Circle name</label>
+      <input id="circle-name" placeholder="e.g., The Circle — Dawn" />
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="member-name" placeholder="member name" />
+        <label class="toggle" title="Upload avatar">
+          <button id="avatar-btn">upload</button>
+          <input type="file" id="avatar-file" accept="image/*" />
+        </label>
+        <button id="add-member">add member</button>
+      </div>
+      <div class="member-list" id="member-list"></div>
+
+      <hr style="border-color:rgba(199,156,42,0.06);margin:12px 0">
+
+      <h4>Scheduled messages</h4>
+      <div class="small-muted">compose a prepared message and pick a delivery time</div>
+      <label>Sender</label>
+      <select id="sender-select"></select>
+      <label>Recipient</label>
+      <select id="recipient-select"></select>
+      <label>Message</label>
+      <textarea id="message-text" rows="3" placeholder="Awaken, ..."></textarea>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <div style="flex:1">
+          <label>Time</label><input id="message-time" type="time" value="07:00" />
+        </div>
+        <div style="flex:1">
+          <label>Repeat</label>
+          <select id="message-repeat">
+            <option value="none">none (one-off)</option>
+            <option value="weekdays">weekdays</option>
+            <option value="daily">daily</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="save-message">save scheduled message</button>
+        <button id="view-msgs">view scheduled</button>
+        <button id="request-notif">enable notifications</button>
+      </div>
+
+      <div class="msg-list" id="msg-list"></div>
+
+      <footer>
+        <div class="helper">Tip: Snooze mode will re-schedule the alarm for a short 'oneiric' snooze (5 minutes) so you can re-enter your dreams.</div>
+      </footer>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Parlour Alarm / Settings</h3>
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="small-muted">alarm volume</div>
+          <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"/>
+        </div>
+        <div>
+          <div class="small-muted">oneiric snooze (minutes)</div>
+          <input id="snooze-min" type="number" min="1" max="30" value="5" style="width:80px;padding:6px;border-radius:6px"/>
+        </div>
+      </div>
+
+      <hr style="border-color:rgba(199,156,42,0.06);margin:12px 0">
+
+      <h4>Live preview</h4>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="center" style="width:120px;height:120px;background:var(--glass);border-radius:12px">
+          <img id="preview-portrait" src="" alt="" class="portrait-preview" style="display:block"/>
+        </div>
+        <div>
+          <div id="preview-sender" class="small-muted">sender — (none)</div>
+          <div id="preview-text" style="margin-top:8px">your prepared message will appear here when scheduled</div>
+        </div>
+      </div>
+
+      <hr style="border-color:rgba(199,156,42,0.06);margin:12px 0">
+
+      <h4>Examples & quick actions</h4>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="import-demo">import demo Circle</button>
+        <button id="clear-all" class="danger">clear local storage</button>
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="muted">Status:</div>
+        <div id="status" class="small-muted">idle</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alarm modal -->
+<div class="alarm-modal" id="alarm-modal" aria-hidden="true">
+  <div class="alarm-card">
+    <div class="alarm-sender">
+      <img id="alarm-portrait" src="" alt="portrait"/>
+      <div>
+        <div id="alarm-from" style="font-weight:700;font-size:18px"></div>
+        <div class="small-muted" id="alarm-time"></div>
+      </div>
+    </div>
+    <div class="alarm-text" id="alarm-text">...</div>
+    <div class="alarm-actions">
+      <button id="oneiric-btn">oneiric snooze</button>
+      <button id="stop-btn">stop</button>
+    </div>
+    <div style="margin-top:10px" class="small-muted">This is a local demo — alarms fire while the page is open.</div>
+  </div>
+</div>
+
+<script>
+/* Parlour App prototype JS
+   - localStorage keys: parlour_data
+   - structure:
+     { circles: [{id,name,members:[{id,name,avatar,blocked:false}] }],
+       scheduled: [{id, circleId, senderId, recipientId, text, time:"HH:MM", repeat:"none|weekdays|daily", nextRun:timestamp}]
+     }
+*/
+
+// --- Utilities
+const uid = () => 'id-'+Math.random().toString(36).slice(2,9);
+const fmtTime = (d)=>d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const STORAGE_KEY = 'parlour_data_v1';
+
+// load/save
+function loadData(){ try{ const s=localStorage.getItem(STORAGE_KEY); return s?JSON.parse(s):{circles:[],scheduled:[]}; }catch(e){return {circles:[],scheduled:[]}}}
+function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); refreshUI(); }
+
+// initial
+let data = loadData();
+let audioCtx, gainNode;
+function ensureAudio(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); gainNode = audioCtx.createGain(); gainNode.gain.value = Number(document.getElementById('volume').value || 0.6); gainNode.connect(audioCtx.destination);}
+}
+
+// chime: simple layered tones for gentle wake
+function playChime(){
+  try{
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const freqs=[440,660,880]; // harmonic stack
+    freqs.forEach((f,i)=>{
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type='sine';
+      o.frequency.value = f * (1 + i*0.02);
+      g.gain.value = 0.0001 + (0.25/(i+1));
+      o.connect(g); g.connect(gainNode);
+      o.start(now + i*0.02);
+      o.stop(now + 1.8 + i*0.05);
+    });
+    // soft pad
+    const b = audioCtx.createOscillator();
+    const bg = audioCtx.createGain();
+    b.type='sine';
+    b.frequency.value=220;
+    bg.gain.value = 0.06;
+    b.connect(bg); bg.connect(gainNode);
+    b.start(now); b.stop(now + 1.6);
+  }catch(e){ console.warn('audio failed',e) }
+}
+
+// notifications
+async function ensureNotifPermission(){
+  if(!('Notification' in window)) return false;
+  if(Notification.permission === 'granted') return true;
+  if(Notification.permission !== 'denied'){
+    const p = await Notification.requestPermission();
+    return p === 'granted';
+  }
+  return false;
+}
+function showNotification(title, body){
+  if(Notification.permission === 'granted') new Notification(title, {body});
+}
+
+// UI wiring
+const memberListEl = document.getElementById('member-list');
+const senderSelect = document.getElementById('sender-select');
+const recipientSelect = document.getElementById('recipient-select');
+const msgList = document.getElementById('msg-list');
+const statusEl = document.getElementById('status');
+
+function refreshUI(){
+  data = loadData();
+  // show members for first circle or none
+  const c = data.circles[0];
+  memberListEl.innerHTML='';
+  senderSelect.innerHTML='';
+  recipientSelect.innerHTML='';
+  if(c){
+    c.members.forEach(m=>{
+      const div = document.createElement('div'); div.className='member-item';
+      const img = document.createElement('img'); img.src = m.avatar || defaultAvatar(m.name); img.alt=m.name;
+      const name = document.createElement('div'); name.textContent = m.name; name.style.fontSize='12px';
+      const btnRow = document.createElement('div'); btnRow.style.marginTop='6px'; btnRow.style.display='flex'; btnRow.style.gap='6px';
+      const remove = document.createElement('button'); remove.textContent='x'; remove.title='remove member'; remove.style.padding='4px'; remove.style.fontSize='12px';
+      remove.addEventListener('click',()=>{ if(confirm('remove '+m.name+'?')){ c.members = c.members.filter(mm=>mm.id!==m.id); saveData(data); }});
+      btnRow.appendChild(remove);
+      div.appendChild(img); div.appendChild(name); div.appendChild(btnRow);
+      memberListEl.appendChild(div);
+      // select options
+      const optS = document.createElement('option'); optS.value = m.id; optS.textContent = m.name;
+      const optR = optS.cloneNode(true);
+      senderSelect.appendChild(optS); recipientSelect.appendChild(optR);
+    });
+  } else {
+    memberListEl.innerHTML = '<div class="small-muted">no circle yet — create a circle name above and add members</div>';
+    const placeholder = document.createElement('option'); placeholder.textContent='(no members)'; placeholder.value='';
+    senderSelect.appendChild(placeholder.cloneNode(true)); recipientSelect.appendChild(placeholder.cloneNode(true));
+  }
+
+  // scheduled list
+  msgList.innerHTML = '';
+  data.scheduled.forEach(s=>{
+    const c = data.circles.find(cc=>cc.id===s.circleId);
+    const sender = c?.members.find(m=>m.id===s.senderId);
+    const recipient = c?.members.find(m=>m.id===s.recipientId);
+    const el = document.createElement('div'); el.className='msg-item';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700">${sender?.name || '(?)'} → ${recipient?.name || '(?)'}</div>
+    <div class="small-muted">${s.time} ${s.repeat!=='none'?'• '+s.repeat:''}</div></div>
+    <div style="margin-top:8px">${escapeHtml(s.text)}</div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <button class="stop-btn" data-id="${s.id}">delete</button>
+    </div>`;
+    msgList.appendChild(el);
+  });
+  document.querySelectorAll('.stop-btn').forEach(b=>{
+    b.addEventListener('click', e=>{
+      const id = e.currentTarget.dataset.id;
+      if(confirm('delete scheduled message?')){ data.scheduled = data.scheduled.filter(x=>x.id!==id); saveData(data); }
+    });
+  });
+
+  // preview
+  const firstCircle = data.circles[0];
+  if(firstCircle && firstCircle.members.length){
+    const m = firstCircle.members[0];
+    document.getElementById('preview-portrait').src = m.avatar || defaultAvatar(m.name);
+  } else {
+    document.getElementById('preview-portrait').src = '';
+  }
+}
+
+// default avatar (SVG data URI)
+function defaultAvatar(name){
+  const c = (name||'?').charAt(0).toUpperCase();
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' fill='#0f3a38'/><text x='50%' y='54%' font-size='44' text-anchor='middle' fill='${encodeURIComponent('#c79c2a')}' font-family='Georgia'>${c}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + svg;
+}
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>'); }
+
+// actions
+document.getElementById('avatar-btn').addEventListener('click', ()=>document.getElementById('avatar-file').click());
+document.getElementById('avatar-file').addEventListener('change', (ev)=>{
+  const f = ev.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('avatar-file').dataset.data = reader.result;
+    alert('avatar loaded — add member to attach it');
+  };
+  reader.readAsDataURL(f);
+});
+
+document.getElementById('add-member').addEventListener('click', ()=>{
+  const name = document.getElementById('member-name').value.trim();
+  if(!name) return alert('enter a member name');
+  // ensure circle exists
+  let circle = data.circles[0];
+  if(!circle){
+    const cname = document.getElementById('circle-name').value.trim() || 'The Circle';
+    circle = {id: uid(), name: cname, members: []};
+    data.circles.unshift(circle);
+  }
+  const avatar = document.getElementById('avatar-file').dataset.data || '';
+  const m = {id: uid(), name, avatar};
+  circle.members.push(m);
+  document.getElementById('member-name').value=''; delete document.getElementById('avatar-file').dataset.data;
+  saveData(data);
+});
+
+document.getElementById('save-message').addEventListener('click', ()=>{
+  const senderId = senderSelect.value, recipientId = recipientSelect.value;
+  const text = document.getElementById('message-text').value.trim();
+  const time = document.getElementById('message-time').value;
+  const repeat = document.getElementById('message-repeat').value;
+  if(!senderId || !recipientId) return alert('pick sender and recipient');
+  if(!text) return alert('message text required');
+  if(!time) return alert('pick a time');
+  const circleId = data.circles[0]?.id;
+  const scheduledItem = {id: uid(), circleId, senderId, recipientId, text, time, repeat, created: Date.now()};
+  data.scheduled.push(scheduledItem);
+  saveData(data);
+  alert('scheduled saved');
+});
+
+document.getElementById('view-msgs').addEventListener('click', ()=>{ document.getElementById('msg-list').scrollIntoView({behavior:'smooth'}); });
+
+document.getElementById('request-notif').addEventListener('click', async ()=>{
+  const ok = await ensureNotifPermission();
+  alert(ok ? 'notifications enabled' : 'notifications unavailable/denied');
+});
+
+// demo import
+document.getElementById('import-demo').addEventListener('click', ()=>{
+  if(!confirm('import demo circle (will add demo content)')) return;
+  data = { circles: [{ id: uid(), name: 'The Circle — Dawn', members: [
+    {id: uid(), name:'Skibidi Nathan', avatar:''},
+    {id: uid(), name:'Peter P.', avatar:''},
+    {id: uid(), name:'Ruddy', avatar:''}
+  ] }], scheduled: [] };
+  // sample scheduled message 1 minute from now
+  const now = new Date(); now.setMinutes(now.getMinutes()+1);
+  const hh = String(now.getHours()).padStart(2,'0'), mm = String(now.getMinutes()).padStart(2,'0');
+  data.scheduled.push({ id: uid(), circleId: data.circles[0].id, senderId: data.circles[0].members[0].id, recipientId: data.circles[0].members[1].id, text: 'Awaken, Peter Yavorsky.', time: hh+':'+mm, repeat:'none', created: Date.now() });
+  saveData(data);
+});
+
+// clear
+document.getElementById('clear-all').addEventListener('click', ()=>{ if(confirm('clear all parlour data?')){ localStorage.removeItem(STORAGE_KEY); data={circles:[],scheduled:[]}; refreshUI(); } });
+
+// volume
+document.getElementById('volume').addEventListener('input', (e)=>{ if(gainNode) gainNode.gain.value = Number(e.target.value); });
+
+// preview update
+function updatePreview(){
+  const sId = senderSelect.value;
+  const c = data.circles[0];
+  const sender = c?.members.find(m=>m.id===sId);
+  document.getElementById('preview-sender').textContent = sender ? (sender.name + ' — sender') : 'sender — (none)';
+  document.getElementById('preview-text').textContent = document.getElementById('message-text').value || 'your prepared message will appear here when scheduled';
+  document.getElementById('preview-portrait').src = sender?.avatar || defaultAvatar(sender?.name || '?');
+}
+senderSelect.addEventListener('change', updatePreview);
+document.getElementById('message-text').addEventListener('input', updatePreview);
+
+// alarm loop: check every 10s for scheduled items due now (with small margin)
+function parseHHMM(hhmm){
+  const [hh,mm]=hhmm.split(':').map(x=>parseInt(x,10));
+  return {hh,mm};
+}
+function isTodayMatchRepeat(repeat){
+  if(repeat==='daily') return true;
+  if(repeat==='weekdays'){
+    const d = new Date().getDay(); // 0 Sun .. 6 Sat
+    return d>=1 && d<=5;
+  }
+  return true;
+}
+function checkScheduled(){
+  const now = new Date();
+  const hh=now.getHours(), mm=now.getMinutes();
+  let firedAny=false;
+  data.scheduled.forEach(item=>{
+    const {hh:h2,mm:m2} = parseHHMM(item.time);
+    if(hh===h2 && mm===m2 && isTodayMatchRepeat(item.repeat)){
+      // ensure we haven't triggered same scheduled multiple times in same minute: use lastFired on item
+      if(item._lastFired && Math.abs(Date.now() - item._lastFired) < 60*1000) return;
+      triggerAlarm(item);
+      item._lastFired = Date.now();
+      firedAny=true;
+      // if one-off, remove it after firing (but keep a short window for snooze)
+      if(item.repeat==='none'){ /* keep until user deletes to allow snooze/stop to work — optional: mark as consumed */ }
+    }
+  });
+  if(!firedAny) statusEl.textContent = 'idle • ' + fmtTime(new Date());
+  saveData(data);
+}
+
+// alarm UI & handling
+const alarmModal = document.getElementById('alarm-modal');
+const alarmText = document.getElementById('alarm-text');
+const alarmFrom = document.getElementById('alarm-from');
+const alarmPortrait = document.getElementById('alarm-portrait');
+const alarmTime = document.getElementById('alarm-time');
+let currentAlarm = null;
+
+function triggerAlarm(item){
+  ensureAudio();
+  const circle = data.circles.find(c=>c.id===item.circleId);
+  if(!circle) return;
+  const sender = circle.members.find(m=>m.id===item.senderId);
+  const recipient = circle.members.find(m=>m.id===item.recipientId);
+  currentAlarm = {item, sender, recipient};
+  playChime();
+  alarmFrom.textContent = (sender?.name || 'someone');
+  alarmText.innerHTML = escapeHtml(item.text);
+  alarmPortrait.src = sender?.avatar || defaultAvatar(sender?.name || '?');
+  alarmTime.textContent = 'scheduled at '+item.time;
+  alarmModal.style.display = 'flex';
+  showNotification('Parlour Alarm — ' + (sender?.name || 'Someone') , (item.text || '').slice(0,120));
+  statusEl.textContent = 'alarm ringing — ' + (sender?.name || '(?)');
+}
+
+document.getElementById('stop-btn').addEventListener('click', ()=>{
+  stopAlarm();
+});
+document.getElementById('oneiric-btn').addEventListener('click', ()=>{
+  snoozeAlarm();
+});
+
+function stopAlarm(){
+  alarmModal.style.display = 'none';
+  if(currentAlarm){
+    // if it was one-off, remove it
+    if(currentAlarm.item.repeat === 'none'){
+      data.scheduled = data.scheduled.filter(s=>s.id !== currentAlarm.item.id);
+    }
+    saveData(data);
+    currentAlarm = null;
+  }
+  statusEl.textContent = 'idle';
+}
+
+function snoozeAlarm(){
+  const mins = Number(document.getElementById('snooze-min').value || 5);
+  if(!currentAlarm) return;
+  // reschedule the current alarm item to now + mins (as one-off), keep original as-is so user can still have regular schedule
+  const now = new Date(); now.setMinutes(now.getMinutes() + mins);
+  const hh = String(now.getHours()).padStart(2,'0'), mm = String(now.getMinutes()).padStart(2,'0');
+  const snoozeItem = {
+    id: uid(), circleId: currentAlarm.item.circleId, senderId: currentAlarm.item.senderId,
+    recipientId: currentAlarm.item.recipientId, text: currentAlarm.item.text,
+    time: hh+':'+mm, repeat:'none', created: Date.now()
+  };
+  data.scheduled.push(snoozeItem);
+  saveData(data);
+  alarmModal.style.display = 'none';
+  currentAlarm = null;
+  statusEl.textContent = `snoozed for ${mins} min`;
+}
+
+// periodic check
+setInterval(checkScheduled, 11*1000); // 11s
+// also check at load
+setTimeout(checkScheduled, 1500);
+
+// helpers
+refreshUI();
+updatePreview();
+ensureNotifPermission();
+</script>
+</body>
+</html>
